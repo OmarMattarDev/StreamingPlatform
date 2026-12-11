@@ -36,10 +36,7 @@ public class SubscriptionReport {
 
         return userSubscriptionDAO.getAllSubscriptions()
                 .stream()
-                .filter(subscription ->
-                        subscription.getSubscriptionStatus()
-                                == SubscriptionStatus.ACTIVE
-                )
+                .filter(UserSubscription::isActive)
                 .count();
     }
 
@@ -48,10 +45,7 @@ public class SubscriptionReport {
 
         return userSubscriptionDAO.getAllSubscriptions()
                 .stream()
-                .filter(subscription ->
-                        subscription.getSubscriptionStatus()
-                                == SubscriptionStatus.EXPIRED
-                )
+                .filter(UserSubscription::isExpired)
                 .count();
     }
 

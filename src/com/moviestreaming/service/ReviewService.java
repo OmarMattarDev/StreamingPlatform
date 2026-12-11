@@ -105,7 +105,7 @@ public class ReviewService {
 
         validateId(userId, "User ID");
 
-        return reviewDAO.getReviewsByMovieId(userId);
+        return reviewDAO.getReviewsByUserId(userId);
     }
 
     public List<Review> getAllReviews() throws SQLException {
@@ -167,6 +167,16 @@ public class ReviewService {
 
         return getReviewsByMovie(movieId).stream()
                 .filter(Review::isPositiveReview)
+                .toList();
+    }
+
+    public List<Review> getNegativeReviews(Integer movieId)
+            throws SQLException {
+
+        validateId(movieId, "Movie ID");
+
+        return getReviewsByMovie(movieId).stream()
+                .filter(Review::isNegativeReview)
                 .toList();
     }
 

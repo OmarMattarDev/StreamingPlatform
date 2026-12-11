@@ -87,7 +87,7 @@ public class MovieGenreService {
 
         validateId(genreId, "Genre ID");
 
-        return movieGenreDAO.getGenresByMovieId(genreId);
+        return movieGenreDAO.getMoviesByGenreId(genreId);
     }
 
     public boolean removeGenreFromMovie(Integer movieId, Integer genreId)

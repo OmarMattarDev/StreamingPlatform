@@ -1,12 +1,8 @@
-
 package com.moviestreaming.workflow;
 
-import com.moviestreaming.dao.GenreDAO;
-import com.moviestreaming.dao.MovieDAO;
-import com.moviestreaming.dao.MovieGenreDAO;
-import com.moviestreaming.model.Genre;
 import com.moviestreaming.model.Movie;
-import com.moviestreaming.model.MovieGenre;
+import com.moviestreaming.service.MovieGenreService;
+import com.moviestreaming.service.MovieService;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -17,9 +13,8 @@ import java.util.Set;
 public class MovieCatalogWorkflow {
 
     private final Connection connection;
-    private final MovieDAO movieDAO;
-    private final GenreDAO genreDAO;
-    private final MovieGenreDAO movieGenreDAO;
+    private final MovieService movieService;
+    private final MovieGenreService movieGenreService;
 
     public MovieCatalogWorkflow(Connection connection) {
         if (connection == null) {
@@ -29,9 +24,8 @@ public class MovieCatalogWorkflow {
         }
 
         this.connection = connection;
-        this.movieDAO = new MovieDAO(connection);
-        this.genreDAO = new GenreDAO(connection);
-        this.movieGenreDAO = new MovieGenreDAO(connection);
+        this.movieService = new MovieService(connection);
+        this.movieGenreService = new MovieGenreService(connection);
     }
 
     public Integer registerMovieWithGenres(
@@ -45,9 +39,9 @@ public class MovieCatalogWorkflow {
             );
         }
 
-        if (genreIds == null) {
+        if (genreIds == null || genreIds.isEmpty()) {
             throw new IllegalArgumentException(
-                    "Genre IDs cannot be null."
+                    "Genre IDs cannot be null or empty."
             );
         }
 
@@ -57,31 +51,13 @@ public class MovieCatalogWorkflow {
                 connection,
                 () -> {
 
+                    int movieId = movieService.addMovie(movie);
+
                     for (Integer genreId : genreIds) {
-                        Genre genre = genreDAO.getGenreById(genreId);
-
-                        if (genre == null) {
-                            throw new IllegalArgumentException(
-                                    "Genre does not exist: " + genreId
-                            );
-                        }
-                    }
-
-                    int movieId = movieDAO.addMovie(movie);
-
-                    if (movieId <= 0) {
-                        throw new SQLException(
-                                "Failed to register movie."
+                        boolean added = movieGenreService.addGenreToMovie(
+                                movieId,
+                                genreId
                         );
-                    }
-
-                    for (Integer genreId : genreIds) {
-
-                        MovieGenre movieGenre =
-                                new MovieGenre(movieId, genreId);
-
-                        boolean added =
-                                movieGenreDAO.addGenreToMovie(movieGenre);
 
                         if (!added) {
                             throw new SQLException(

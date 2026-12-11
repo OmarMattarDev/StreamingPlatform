@@ -13,6 +13,7 @@ import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class UserDAO {
 
@@ -139,7 +140,7 @@ public class UserDAO {
 
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
 
-            ps.setString(1, email.trim());
+            ps.setString(1, email.trim().toLowerCase(Locale.ROOT));
 
             try (ResultSet resultSet = ps.executeQuery()) {
 

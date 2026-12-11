@@ -46,7 +46,7 @@ public class UserSubscriptionService {
                 throw new IllegalArgumentException("User does not exist.");
             }
 
-            if (user.getUserStatus() != UserStatus.ACTIVE) {
+            if (!user.isActive()) {
                 throw new IllegalArgumentException(
                         "Only active users can subscribe."
                 );

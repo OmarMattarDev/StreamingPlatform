@@ -2,79 +2,82 @@
 
 A Java-based Movie Streaming Platform built using **Object-Oriented Programming (OOP), Java Collections, Lambda Expressions, Stream API, MySQL, and JDBC**.
 
-The project simulates the core operations of a movie streaming platform, including user management, movie catalog management, reviews, watchlists, watch history, and subscription management.
+The project simulates the core backend operations of a movie streaming platform, including user management, movie catalog management, reviews, watchlists, watch history, subscription plans, and transactional multi-step workflows.
 
 ---
 
 ## ✨ Features
 
 ### 👤 User Management
-- Register and manage users.
+- Register and manage users with strict input validation.
 - Retrieve users by ID, username, or email.
 - Manage account statuses: `ACTIVE`, `SUSPENDED`, and `CLOSED`.
-- Manage user roles: `USER` and `ADMIN`.
-- Filter and sort users.
+- Manage user roles (`USER` and `ADMIN`) and promote active users to administrators.
+- Filter and sort users by status and username.
 
 ### 🎥 Movie Management
 - Add, update, retrieve, search, and delete movies.
-- Manage movie availability.
+- Manage movie availability (`AVAILABLE` and `UNAVAILABLE`).
 - Search movies by title.
-- Filter and sort movies.
-- Retrieve long movies based on duration.
+- Filter and sort movies by title, release year, and duration.
+- Identify long movies (`>= 150` minutes) and format runtime durations.
 
 ### 🏷️ Genre Management
-- Create and manage movie genres.
-- Assign multiple genres to movies.
+- Create, update, retrieve, and delete movie genres.
+- Assign single or multiple genres to movies.
+- Atomically replace all genres assigned to a movie.
 - Retrieve movies by genre and genres by movie.
 
 ### ⭐ Review Management
-- Add, update, and delete reviews.
-- Retrieve reviews by movie or user.
-- Validate movie ratings.
-- Calculate average movie ratings.
-- Filter positive reviews and sort reviews by rating.
+- Add, update, and delete user reviews (restricted to active users and available movies).
+- Prevent duplicate reviews by the same user for the same movie.
+- Validate ratings (`1` to `10`) and calculate average movie ratings.
+- Filter positive/negative reviews and sort reviews by rating.
 
 ### 📋 Watchlist Management
-- Add movies to users' watchlists.
-- Check whether a movie exists in a watchlist.
-- Retrieve and remove watchlist entries.
+- Add movies to active users' watchlists while preventing duplicates.
+- Check whether a specific movie exists in a user's watchlist.
+- Retrieve and remove watchlist entries by user/movie or entry ID.
 
 ### ⏱️ Watch History
-- Track users' movie-watching progress.
-- Store watched time in seconds.
-- Mark movies as completed.
-- Retrieve completed and incomplete movies.
-- Sort watch history by progress.
+- Track users' movie-watching progress in seconds.
+- Update watch progress and mark movies as completed.
+- Retrieve completed and incomplete movies per user.
+- Sort watch history by progress and clear user watch history.
 
 ### 💳 Subscription Management
-- Create and manage subscription plans.
-- Configure plan prices, durations, and maximum devices.
-- Subscribe users to plans.
+- Create, update, activate/deactivate, and delete subscription plans with configurable pricing, duration, and device limits.
+- Subscribe active users to active plans while preventing overlapping active subscriptions.
 - Manage subscription statuses: `ACTIVE`, `EXPIRED`, and `CANCELLED`.
-- Retrieve and sort subscription information.
+- Track remaining subscription days and retrieve expired subscriptions.
+
+### 🔄 Transactional Workflows
+- **Movie Catalog Workflow:** Register a new movie and assign multiple genres in a single atomic transaction.
+- **Movie Genre Workflow:** Assign or replace movie genres atomically with automatic rollback on failure.
+- **User Streaming Workflow:** Verify active user subscription, initialize watch history, and automatically remove the movie from the user's watchlist upon starting a stream.
 
 ### 📊 Reports
-- User statistics and account summaries.
-- Movie statistics and average durations.
-- Review statistics and average ratings.
-- Watch activity and completion rates.
-- Subscription statistics and plan summaries.
+- **User Report:** Total users, counts by account status (`ACTIVE`, `SUSPENDED`, `CLOSED`), administrator count, and sorted user lists.
+- **Movie Report:** Total movies, available vs. unavailable counts, average duration, and duration-based filtering.
+- **Review Report:** Total reviews, positive/negative counts, overall and per-movie average ratings, and sorted reviews.
+- **Watch Activity Report:** Total watch records, completed vs. incomplete counts, completion rate percentage, total watched seconds per user, and recently watched lists.
+- **Subscription Report:** Total subscriptions, counts by status, total and active subscriptions grouped by plan, and date-sorted records.
 
 ---
 
 ## 🧱 Project Architecture
 
-The project follows a layered architecture to separate responsibilities and keep the code organized.
+The project follows a layered architecture to separate responsibilities, isolate database logic, and keep business rules clean and maintainable.
 
 | Package | Responsibility |
 |---|---|
-| `application` | Application entry point and execution |
-| `config` | Database connection configuration |
-| `model` | Entity classes and enums |
-| `dao` | Database access and SQL operations |
-| `service` | Business logic and validations |
-| `workflow` | Coordination of multi-step operations and transactions |
-| `report` | Database reports and statistics |
+| `application` | Application entry point and end-to-end execution demo |
+| `config` | Database connection setup and external property loading |
+| `model` | Encapsulated domain entities, validation rules, and enums |
+| `dao` | Data Access Objects executing parameterized JDBC queries |
+| `service` | Single-entity business rules, validations, and service transactions |
+| `workflow` | Multi-service coordination and atomic cross-table transactions |
+| `report` | Analytical summaries and aggregated statistics |
 
 ### 📁 Project Structure
 
@@ -101,22 +104,58 @@ MovieStreamingPlatform/
 │           │
 │           ├── model/
 │           │   ├── enums/
-│           │   └── Entity Classes
+│           │   │   ├── MovieStatus.java
+│           │   │   ├── SubscriptionStatus.java
+│           │   │   ├── UserRole.java
+│           │   │   └── UserStatus.java
+│           │   ├── Genre.java
+│           │   ├── Movie.java
+│           │   ├── MovieGenre.java
+│           │   ├── Review.java
+│           │   ├── SubscriptionPlan.java
+│           │   ├── User.java
+│           │   ├── UserSubscription.java
+│           │   ├── WatchHistory.java
+│           │   └── Watchlist.java
 │           │
 │           ├── dao/
-│           │   └── DAO Classes
+│           │   ├── GenreDAO.java
+│           │   ├── MovieDAO.java
+│           │   ├── MovieGenreDAO.java
+│           │   ├── ReviewDAO.java
+│           │   ├── SubscriptionPlanDAO.java
+│           │   ├── UserDAO.java
+│           │   ├── UserSubscriptionDAO.java
+│           │   ├── WatchHistoryDAO.java
+│           │   └── WatchlistDAO.java
 │           │
 │           ├── service/
-│           │   └── Service Classes
+│           │   ├── GenreService.java
+│           │   ├── MovieGenreService.java
+│           │   ├── MovieService.java
+│           │   ├── ReviewService.java
+│           │   ├── SubscriptionPlanService.java
+│           │   ├── UserService.java
+│           │   ├── UserSubscriptionService.java
+│           │   ├── WatchHistoryService.java
+│           │   └── WatchlistService.java
 │           │
 │           ├── workflow/
-│           │   └── Workflow Classes
+│           │   ├── MovieCatalogWorkflow.java
+│           │   ├── MovieGenreWorkflow.java
+│           │   ├── UserStreamingWorkflow.java
+│           │   └── WorkflowTransaction.java
 │           │
 │           └── report/
-│               └── Report Classes
+│               ├── MovieReport.java
+│               ├── ReviewReport.java
+│               ├── SubscriptionReport.java
+│               ├── UserReport.java
+│               └── WatchActivityReport.java
 │
 ├── .gitignore
 └── README.md
+
 ```
 
 ---
@@ -125,36 +164,35 @@ MovieStreamingPlatform/
 
 The project uses **MySQL** with a database named `MovieStreamingDB`.
 
-It contains 9 tables:
+It contains 9 relational tables:
 
 | Table | Description |
-|---|---|
-| `users` | Stores user information, roles, and account statuses |
-| `movies` | Stores movie details |
-| `genres` | Stores movie genres |
-| `movie_genres` | Connects movies with their genres |
-| `reviews` | Stores user reviews and ratings |
-| `watch_history` | Tracks users' watching progress |
-| `watchlist` | Stores movies saved by users |
-| `subscription_plans` | Stores available subscription plans |
-| `user_subscriptions` | Stores users' subscriptions |
+| --- | --- |
+| `users` | Stores user credentials, profile details, roles, and account statuses |
+| `movies` | Stores movie metadata, release info, duration, and availability status |
+| `genres` | Stores movie genre definitions |
+| `movie_genres` | Junction table connecting movies with their genres |
+| `reviews` | Stores user ratings and reviews per movie |
+| `watch_history` | Tracks users' watching progress and completion status |
+| `watchlist` | Stores movies saved by users to watch later |
+| `subscription_plans` | Stores available subscription tiers, pricing, and device limits |
+| `user_subscriptions` | Stores user subscription records, validity dates, and statuses |
 
-The database scripts are located in the `MovieStreamingDB` directory.
+The SQL scripts are located in the `MovieStreamingDB` directory.
 
 ---
 
 ## 🛠️ Technologies Used
 
-- **Java** – Core programming language.
-- **Object-Oriented Programming (OOP)** – Encapsulation, inheritance, polymorphism, abstraction, and interfaces.
-- **Java Collections Framework** – Managing and processing collections of objects.
-- **Lambda Expressions** – Functional programming operations.
-- **Stream API** – Filtering, sorting, mapping, and processing data.
-- **MySQL** – Relational database management system.
-- **JDBC** – Connecting Java applications to MySQL.
-- **PreparedStatement** – Executing parameterized SQL queries.
-- **Git & GitHub** – Version control and project management.
-- **IntelliJ IDEA** – Development environment.
+* **Java** – Core programming language (`java.time`, `BigDecimal`, functional interfaces).
+* **Object-Oriented Programming (OOP)** – Encapsulation, defensive domain validation, and separation of concerns.
+* **Java Collections Framework** – Managing and structuring domain objects.
+* **Lambda Expressions & Stream API** – Filtering, sorting, grouping, and aggregating data.
+* **MySQL** – Relational database management system.
+* **JDBC** – Connecting Java applications to MySQL with manual transaction control (`commit` / `rollback`).
+* **PreparedStatement** – Executing safe, parameterized SQL queries.
+* **Git & GitHub** – Version control and branch-based refactoring workflow.
+* **IntelliJ IDEA** – Development environment.
 
 ---
 
@@ -163,7 +201,8 @@ The database scripts are located in the `MovieStreamingDB` directory.
 ### 1. Clone the Repository
 
 ```bash
-git clone YOUR_REPOSITORY_URL
+git clone -b jdbc-rebuild https://github.com/OmarMattarDev/StreamingPlatform.git
+
 ```
 
 ### 2. Create the Database
@@ -174,7 +213,7 @@ Open MySQL and execute the SQL scripts in this order:
 2. `tables.sql`
 3. `indexes.sql`
 
-The `basic_queries.sql` file contains example SQL queries.
+The `basic_queries.sql` file contains example SQL queries for reference.
 
 ### 3. Configure Database Connection
 
@@ -182,6 +221,7 @@ Inside `src/config/`, create a local file named:
 
 ```text
 database.properties
+
 ```
 
 Add your own database credentials:
@@ -190,11 +230,12 @@ Add your own database credentials:
 db.url=jdbc:mysql://localhost:3306/MovieStreamingDB
 db.username=YOUR_USERNAME
 db.password=YOUR_PASSWORD
+
 ```
 
 The repository includes `database.properties.example` as a configuration template.
 
-**Important:** Never upload your actual database credentials to GitHub.
+**Important:** Never commit your actual database credentials to GitHub (`.gitignore` excludes `database.properties`).
 
 ### 4. Add MySQL Connector/J
 
@@ -206,9 +247,10 @@ Open the project in IntelliJ IDEA and run:
 
 ```text
 com.moviestreaming.application.Main
+
 ```
 
-The `Main` class executes a demonstration of the application's services, workflows, and reports using sample data.
+The `Main` class executes a comprehensive demonstration of the application's workflows, services, and reports using sample data.
 
 > ⚠️ The demo inserts records with predefined unique values. Run it against a fresh, empty database. Running it again without cleaning the sample data may cause duplicate-entry errors.
 
@@ -216,18 +258,15 @@ The `Main` class executes a demonstration of the application's services, workflo
 
 ## 📚 What This Project Demonstrates
 
-This project applies Java programming concepts in a practical application connected to a relational database.
+This project applies backend Java engineering principles in a practical application connected to a relational database:
 
-It demonstrates:
-- Designing and organizing a multi-layered Java application.
-- Applying OOP principles in a real project.
-- Working with Java Collections, Lambda Expressions, and Stream API.
-- Designing relational database tables and relationships.
-- Implementing CRUD operations using JDBC.
-- Using `PreparedStatement` and `ResultSet`.
-- Separating database operations from business logic.
-- Managing multi-step operations and transactions.
-- Generating reports and statistics using SQL.
+* Designing and organizing a clean, multi-layered Java application (`model`, `dao`, `service`, `workflow`, `report`).
+* Enforcing defensive programming and domain invariants inside model entities.
+* Working with Java Collections, Lambda Expressions, and Stream API pipelines.
+* Designing normalized relational database schemas with constraints and indexes.
+* Implementing full CRUD operations using JDBC, `PreparedStatement`, and `ResultSet`.
+* Managing atomic multi-step database transactions with commit and rollback handling.
+* Securing sensitive database configuration using externalized `.properties` files.
 
 ---
 
@@ -236,4 +275,3 @@ It demonstrates:
 **Omar Mattar**
 
 Java Backend Development Learner
-
